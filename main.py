@@ -5,6 +5,10 @@ import json
 from datetime import datetime, timezone
 from services import bmkg_servc
 
+TOKEN = os.getenv("BOT_TOKEN")
+if TOKEN is None:
+    raise RuntimeError("BOT_TOKEN envorionment variable is missing")
+
 dotenv.load_dotenv()
 intents = discord.Intents.default()
 intents.message_content = True
@@ -17,9 +21,18 @@ async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("Pong!")
 
 # Command will be developed later after caching system working and ready.
-# @tree.command(name="status", description="Check the status for API that used, Discord Gateaway status, and other information.")
-# async def status(interaction: discord.interaction):
-#    await 
+@tree.command(name="status", description="Check the status for API that used, Discord Gateaway status, and other information.")
+async def status(interaction: discord.Interaction):
+    embed = build_status_embed()
+    await interaction.response.send_message(embed=embed)
+
+def build_status_embed() -> discord.Embed:
+    embed = discord.Embed(
+        title="Services Status"
+    )
+    embed.add_field(name="Discord Gateaway", value=f"{bmkg_servc.api_http_code}", inline=False)
+    embed.add_field(name="BMKG API HTTP Status", value="", inline=False)
+    embed.add_field(name="BMKG Earthquake Data Status", value="", inline=False)
 
 @tree.command(name="quake", description="Get the latest earthquake")
 async def quake(interaction: discord.Interaction):
@@ -40,7 +53,7 @@ def build_quake_embed(gempa: dict) -> discord.Embed:
     )
     embed.add_field(name="Magnitude", value=f"{magnitude} M", inline=True)
     embed.add_field(name="Depth", value=gempa["Kedalaman"], inline=True)
-    embed.add_field(name="Location", value=f"Google Maps: https://maps.google.com/?q={coordinate}", inline=False)
+    embed.add_field(name="Location", value=f"Google Maps: [:link: Link](https://maps.google.com/?q={coordinate})", inline=False)
     embed.add_field(name="Coordinates", value=gempa["Coordinates"], inline=False)
     embed.add_field(name="Time (UTC)", value=utc_text, inline=True)
     embed.add_field(name="Time (Local)", value=lcltime, inline=True)
@@ -51,6 +64,8 @@ def build_quake_embed(gempa: dict) -> discord.Embed:
 @client.event
 async def on_ready():
     await tree.sync()
+    if client.user is None:
+        return
     print(f'Logged in as {client.user.name} - {client.user.id}')
     print('------')
 
@@ -68,4 +83,4 @@ async def on_member_join(member):
     await channel.send(f"Welcome, {member.mention}!")
 
 
-client.run(os.getenv('BOT_TOKEN'))
+client.run(TOKEN)
