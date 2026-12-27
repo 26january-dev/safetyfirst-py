@@ -29,6 +29,7 @@ HTTP_STATUS = {
 response = requests.get(URL, timeout=10)
 _last_status = response.status_code
 api_http_code = f"{HTTP_STATUS.get(_last_status, 'UNKNOWN STATUS')} ({_last_status})"
+# This code are backup code, will be depracted in the future.
 #    if _last_status == 200:
 #        api_http_code = f"HTTP OK ({_last_status})"
 #    elif _last_status == 404:

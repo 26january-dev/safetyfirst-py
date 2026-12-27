@@ -20,7 +20,7 @@ tree = discord.app_commands.CommandTree(client)
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("Pong!")
 
-# Command will be developed later after caching system working and ready.
+# Status Command
 @tree.command(name="status", description="Check the status for API that used, Discord Gateaway status, and other information.")
 async def status(interaction: discord.Interaction):
     embed = build_status_embed(client)
@@ -42,6 +42,7 @@ def build_status_embed(client) -> discord.Embed:
     embed.add_field(name="BMKG Earthquake Data Status", value=bmkg_servc.get_cache_status(), inline=False)
     return embed
 
+# Earthquake Check Command
 @tree.command(name="quake", description="Get the latest earthquake")
 async def quake(interaction: discord.Interaction):
     data = await bmkg_servc.get_latest_quake()
@@ -88,7 +89,18 @@ async def on_message(message):
 @client.event
 async def on_member_join(member):
     channel = member.guild.get_channel(1568481899956146196)
-    await channel.send(f"Welcome, {member.mention}!")
+    embed = build_welcome_embed(member)
+# channel.send command are will be depracated soon after embed system done
+    await channel.send(content=f"Welcome, {member.mention}!", embed=embed)
+
+def build_welcome_embed(member) -> discord.Embed:
+    embed = discord.Embed(
+        colour=discord.Color(0x89CFF0),
+        title=f"Welcome To Our Server, {member.name}!"
+    )
+    embed.add_field(name="", value="", inline=True)
+    embed.set_thumbnail(url=member.display_avatar.url)
+    return embed
 
 
 client.run(TOKEN)
