@@ -1,6 +1,6 @@
 # 🛡️ Safety First!
 ![Python](https://img.shields.io/badge/Python-3.14.x-blue)
-![Discord.py](https://img.shields.io/badge/discord.py-version.in.coming-blue)
+![Discord.py](https://img.shields.io/badge/discord.py-2.7.x-blue)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
 🇬🇧 English
