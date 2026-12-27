@@ -42,20 +42,18 @@ api_http_code = f"{HTTP_STATUS.get(_last_status, 'UNKNOWN STATUS')} ({_last_stat
 
 
 # Cache Status
-if _cached == None:
-    cache_status="EMPTY"
-elif tm.monotonic() - _fetched_at < TTL:
-    cache_status="FRESH"
-elif tm.monotonic() - _fetched_at > TTL:
-    cache_status="STALE"
-else:
-    cache_status="INVALID OR EXPIRED"
+def get_cache_status():
+    if _cached == None:
+        return "EMPTY"
+    age = tm.monotonic() - _fetched_at
+    if age < TTL:
+        return "FRESH"
+    return "STALE"
 
 async def get_latest_quake():
     global _cached, _fetched_at
     if _cached is not None and tm.monotonic() - _fetched_at < TTL:
         return _cached
-    print("fetching from BMKG autogempa.json")
     async with aiohttp.ClientSession() as session:
         async with session.get(URL) as resp:
             data = await resp.json()

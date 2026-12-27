@@ -23,16 +23,24 @@ async def ping(interaction: discord.Interaction):
 # Command will be developed later after caching system working and ready.
 @tree.command(name="status", description="Check the status for API that used, Discord Gateaway status, and other information.")
 async def status(interaction: discord.Interaction):
-    embed = build_status_embed()
+    embed = build_status_embed(client)
     await interaction.response.send_message(embed=embed)
 
-def build_status_embed() -> discord.Embed:
+def build_status_embed(client) -> discord.Embed:
+    gateway_status = "Connected" if client.is_ready() else "Not Ready"
+
+    latency = (f"{round(client.latency * 1000)} ms"
+    if client.is_ready()
+    else "N/A"
+    )
     embed = discord.Embed(
         title="Services Status"
     )
-    embed.add_field(name="Discord Gateaway", value=f"{bmkg_servc.api_http_code}", inline=False)
-    embed.add_field(name="BMKG API HTTP Status", value="", inline=False)
-    embed.add_field(name="BMKG Earthquake Data Status", value="", inline=False)
+    embed.add_field(name="Discord Gateway", value=gateway_status, inline=True)
+    embed.add_field(name="Latency", value=latency, inline=True)
+    embed.add_field(name="BMKG API HTTP Status", value=bmkg_servc.api_http_code, inline=False)
+    embed.add_field(name="BMKG Earthquake Data Status", value=bmkg_servc.get_cache_status(), inline=False)
+    return embed
 
 @tree.command(name="quake", description="Get the latest earthquake")
 async def quake(interaction: discord.Interaction):
