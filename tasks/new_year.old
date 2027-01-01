@@ -1,0 +1,87 @@
+
+import asyncio
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+import discord
+
+
+DB_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "database"
+    / "safety_first.db"
+)
+
+TARGET = datetime(
+    2027, 1, 1, 0, 0, 0,
+    tzinfo=ZoneInfo("Asia/Jakarta")
+)
+
+
+async def new_year_task(client):
+
+    # Calculate waiting time
+    now = datetime.now(ZoneInfo("Asia/Jakarta"))
+    remaining = (TARGET - now).total_seconds()
+
+    if remaining > 0:
+        print(f"New Year task scheduled in {remaining:.0f} seconds")
+        await asyncio.sleep(remaining)
+
+    print("Executing New Year task...")
+
+    # Read unsent messages from database
+    with sqlite3.connect(DB_PATH) as conn:
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT guild_id, channel_id
+            FROM new_year_messages
+            WHERE sent = 0
+        """)
+
+        destinations = cursor.fetchall()
+
+    # Send messages
+    for guild_id, channel_id in destinations:
+
+        guild = client.get_guild(int(guild_id))
+
+        if guild is None:
+            print(f"Guild {guild_id} not found")
+            continue
+
+        channel = guild.get_channel(int(channel_id))
+
+        if channel is None:
+            try:
+                channel = await client.fetch_channel(int(channel_id))
+            except discord.HTTPException as error:
+                print(f"Could not fetch channel {channel_id}: {error}")
+                continue
+
+        if not isinstance(channel, discord.TextChannel):
+            print(f"Channel {channel_id} is not a text channel")
+            continue
+
+        if channel.guild.id != guild.id:
+            print(f"Channel {channel_id} belongs to another guild")
+            continue
+
+        try:
+            await channel.send("🎆 Happy New Year 2027! 🎉")
+
+            # Mark as sent after successful delivery
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.execute("""
+                    UPDATE new_year_messages
+                    SET sent = 1
+                    WHERE guild_id = ?
+                    AND channel_id = ?
+                """, (guild_id, channel_id))
+
+            print(f"Message sent to guild {guild_id}")
+
+        except discord.HTTPException as error:
+            print(f"Failed to send to {guild_id}: {error}")
